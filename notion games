@@ -1,0 +1,318 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Notion Task RPG</title>
+  <style>
+    body{margin:0;font-family:system-ui;background:#0b0c10;color:#e9ecf1}
+    .wrap{max-width:980px;margin:0 auto;padding:14px}
+    .card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);
+      border-radius:16px;padding:14px;margin:10px 0}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    button,input,select{border-radius:12px;border:1px solid rgba(255,255,255,.16);
+      background:rgba(255,255,255,.06);color:#e9ecf1;padding:10px 12px}
+    button{cursor:pointer;font-weight:700}
+    .pill{padding:8px 10px;border-radius:999px;background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10)}
+    .big{font-size:22px;font-weight:900}
+    .muted{opacity:.75;font-size:13px}
+    .bar{height:10px;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden;border:1px solid rgba(255,255,255,.10)}
+    .bar>div{height:100%;width:0%;background:linear-gradient(90deg,rgba(120,180,255,.95),rgba(160,255,200,.95))}
+    .grid{display:grid;gap:10px;grid-template-columns:repeat(12,1fr)}
+    .c4{grid-column:span 4}.c5{grid-column:span 5}.c3{grid-column:span 3}.c12{grid-column:span 12}
+    @media (max-width:950px){.c4,.c5,.c3{grid-column:span 12}}
+    .log{max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+    .log div{font-size:13px;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.25);
+      border:1px solid rgba(255,255,255,.08)}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div class="row">
+        <div class="big" id="avatar">🐾</div>
+        <div>
+          <div class="big"><span id="name">Hero</span> • Lv <span id="lv">1</span></div>
+          <div class="muted">Complete tasks → claim rewards → upgrade → fight demons → buy cute stuff</div>
+        </div>
+      </div>
+      <div class="row">
+        <span class="pill">🪙 <b id="coins">0</b></span>
+        <span class="pill">💎 <b id="gems">0</b></span>
+        <span class="pill">🗝️ <b id="keys">0</b></span>
+      </div>
+    </div>
+    <div style="margin-top:10px" class="muted">XP</div>
+    <div class="bar"><div id="xpbar"></div></div>
+    <div class="row" style="justify-content:space-between;margin-top:6px">
+      <span class="muted"><span id="xp">0</span> / <span id="xpn">50</span></span>
+      <span class="muted">Streak 🔥 <span id="streak">0</span></span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card c5">
+      <div class="big">Claim Rewards</div>
+      <div class="muted">After you finish tasks in Notion, come here and claim them.</div>
+      <div class="row" style="margin-top:10px">
+        <input id="count" type="number" min="1" value="1" style="width:110px"/>
+        <select id="mult">
+          <option value="1">Normal (x1)</option>
+          <option value="1.5">Hard (x1.5)</option>
+          <option value="2">Boss-level (x2)</option>
+        </select>
+        <button id="claim">Claim ✨</button>
+      </div>
+      <div class="muted" style="margin-top:10px">
+        Reward per task: +10🪙 +1💎 +12XP • 20% chance to get a 🗝️ each claim
+      </div>
+      <div class="big" style="margin-top:14px">Log</div>
+      <div class="log" id="log"></div>
+    </div>
+
+    <div class="card c3">
+      <div class="big">Fight a Demon</div>
+      <div class="muted">Costs 1 🗝️. Win loot if your power beats theirs.</div>
+      <div class="row" style="margin-top:10px">
+        <span class="pill">⚔️ ATK <b id="atk">1</b></span>
+        <span class="pill">🛡️ DEF <b id="def">1</b></span>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <select id="demon" style="flex:1">
+          <option value="imp">😈 Imp (easy)</option>
+          <option value="wraith">👻 Wraith (medium)</option>
+          <option value="arch">👹 Archdemon (hard)</option>
+        </select>
+        <button id="fight">Fight</button>
+      </div>
+    </div>
+
+    <div class="card c4">
+      <div class="big">Upgrades + Cute Shop</div>
+      <div class="row" style="margin-top:10px">
+        <button id="upAtk">Buy +1 ATK (50🪙+)</button>
+        <button id="upDef">Buy +1 DEF (50🪙+)</button>
+        <button id="buyKey">Buy 🗝️ (30🪙)</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="buyOutfit">Buy Outfit 🎀 (120🪙)</button>
+        <button id="buyDecor">Buy Decor 🏠 (90🪙)</button>
+      </div>
+      <div class="muted" style="margin-top:10px">
+        Outfits give tiny buffs. Decor increases “Cozy” which adds passive DEF.
+      </div>
+      <div class="row" style="margin-top:10px">
+        <span class="pill">🎀 Outfits owned: <b id="outfits">0</b></span>
+        <span class="pill">🏠 Cozy: <b id="cozy">0</b></span>
+      </div>
+    </div>
+
+    <div class="card c12">
+      <div class="row" style="justify-content:space-between">
+        <div class="big">Customize</div>
+        <div class="row">
+          <input id="nm" placeholder="Rename…" />
+          <button id="rename">Rename</button>
+          <select id="av">
+            <option>🐾</option><option>🐈‍⬛</option><option>🦊</option><option>🐉</option><option>🧸</option><option>🧙‍♀️</option><option>✨</option>
+          </select>
+          <button id="setAv">Set Avatar</button>
+          <button id="reset" style="border-color:rgba(255,100,120,.4)">Reset Save</button>
+        </div>
+      </div>
+      <div class="muted">Saves in your browser automatically (localStorage). Same Notion page + same browser = same save.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const KEY="notion_task_rpg_v1";
+  const base=50, reward={c:10,g:1,x:12}, keyChance=0.20;
+
+  const demons={
+    imp:{name:"😈 Imp",power:3,loot:{c:40,g:2,x:20}},
+    wraith:{name:"👻 Wraith",power:7,loot:{c:90,g:4,x:45}},
+    arch:{name:"👹 Archdemon",power:12,loot:{c:160,g:7,x:80}}
+  };
+
+  const defState=()=>({
+    name:"Hero", avatar:"🐾",
+    lv:1, xp:0,
+    coins:0, gems:0, keys:0,
+    atk:1, def:1,
+    cozy:0, outfits:0,
+    streak:0, last:null,
+    log:[]
+  });
+
+  let s=load();
+
+  function load(){
+    try{ const raw=localStorage.getItem(KEY); return raw?({...defState(),...JSON.parse(raw)}):defState(); }
+    catch{ return defState(); }
+  }
+  function save(){ localStorage.setItem(KEY, JSON.stringify(s)); }
+  const $=id=>document.getElementById(id);
+  const today=()=>new Date().toISOString().slice(0,10);
+  const xpNeed=lv=>Math.round(base*Math.pow(1.18,lv-1));
+
+  function pushLog(msg){
+    s.log.unshift({t:Date.now(),msg});
+    s.log=s.log.slice(0,80);
+    save(); render();
+  }
+
+  function addXp(x){
+    s.xp+=x;
+    while(s.xp>=xpNeed(s.lv)){
+      s.xp-=xpNeed(s.lv);
+      s.lv++;
+      s.coins+=25; s.gems+=1;
+      pushLog(`🆙 Level up → Lv ${s.lv} (+25🪙 +1💎)`);
+    }
+    save();
+  }
+
+  function updateStreak(){
+    const t=today();
+    if(!s.last){ s.streak=1; }
+    else{
+      const diff=Math.round((new Date(t)-new Date(s.last))/86400000);
+      if(diff===1) s.streak++;
+      else if(diff>1) s.streak=1;
+    }
+    s.last=t;
+  }
+
+  function power(){
+    const cozyDef=Math.floor(s.cozy/4);
+    return {atk:s.atk, def:s.def+cozyDef};
+  }
+
+  function render(){
+    const p=power();
+    $("name").textContent=s.name;
+    $("avatar").textContent=s.avatar;
+    $("lv").textContent=s.lv;
+    $("coins").textContent=s.coins;
+    $("gems").textContent=s.gems;
+    $("keys").textContent=s.keys;
+    $("xp").textContent=s.xp;
+    $("xpn").textContent=xpNeed(s.lv);
+    $("streak").textContent=s.streak;
+    $("atk").textContent=p.atk;
+    $("def").textContent=p.def;
+    $("cozy").textContent=s.cozy;
+    $("outfits").textContent=s.outfits;
+
+    const pct=Math.min(100, Math.floor((s.xp/xpNeed(s.lv))*100));
+    $("xpbar").style.width=pct+"%";
+
+    const log=$("log");
+    log.innerHTML="";
+    s.log.slice(0,25).forEach(e=>{
+      const d=document.createElement("div");
+      d.textContent=`${e.msg} — ${new Date(e.t).toLocaleString()}`;
+      log.appendChild(d);
+    });
+  }
+
+  function claim(){
+    const n=Math.max(1, parseInt($("count").value||"1",10));
+    const m=parseFloat($("mult").value||"1");
+    updateStreak();
+
+    const c=Math.round(reward.c*n*m);
+    const g=Math.round(reward.g*n*m);
+    const x=Math.round(reward.x*n*m);
+
+    const streakBonus=Math.floor(s.streak/3); // every 3 days +1 gem
+    const gotKey=Math.random()<keyChance;
+
+    s.coins+=c;
+    s.gems+=g+streakBonus;
+    if(gotKey) s.keys+=1;
+    addXp(x);
+
+    pushLog(`✅ Claimed ${n} task(s) (x${m}) → +${c}🪙 +${g}💎 +${x}XP${streakBonus?` +${streakBonus}💎(streak)`:``}${gotKey?` +1🗝️`:``}`);
+  }
+
+  function fight(){
+    if(s.keys<1) return pushLog("⚠️ Need 1 🗝️ to fight.");
+    const d=demons[$("demon").value];
+    s.keys-=1;
+
+    const p=power();
+    const player=p.atk+p.def+Math.floor(Math.random()*3);
+    const demon=d.power+Math.floor(Math.random()*3);
+
+    if(player>=demon){
+      s.coins+=d.loot.c; s.gems+=d.loot.g; addXp(d.loot.x);
+      pushLog(`⚔️ Defeated ${d.name}! (+${d.loot.c}🪙 +${d.loot.g}💎 +${d.loot.x}XP)`);
+    }else{
+      const learn=Math.round(d.loot.x*0.35);
+      addXp(learn);
+      pushLog(`💀 Lost to ${d.name}… but learned (+${learn}XP).`);
+    }
+    save(); render();
+  }
+
+  function upAtk(){
+    const cost=50+(s.atk-1)*35;
+    if(s.coins<cost) return pushLog("⚠️ Not enough coins for ATK upgrade.");
+    s.coins-=cost; s.atk+=1;
+    pushLog(`🛒 Upgraded ATK → ${s.atk} (-${cost}🪙)`);
+  }
+
+  function upDef(){
+    const cost=50+(s.def-1)*35;
+    if(s.coins<cost) return pushLog("⚠️ Not enough coins for DEF upgrade.");
+    s.coins-=cost; s.def+=1;
+    pushLog(`🛒 Upgraded DEF → ${s.def} (-${cost}🪙)`);
+  }
+
+  function buyKey(){
+    if(s.coins<30) return pushLog("⚠️ Not enough coins for a key.");
+    s.coins-=30; s.keys+=1;
+    pushLog("🛒 Bought 1 🗝️ (-30🪙)");
+  }
+
+  function buyOutfit(){
+    if(s.coins<120) return pushLog("⚠️ Not enough coins for outfit.");
+    s.coins-=120; s.outfits+=1;
+    // tiny buff: every 2 outfits gives +1 DEF
+    if(s.outfits%2===0){ s.def+=1; pushLog("🎀 Outfit bonus: +1 DEF"); }
+    pushLog("🎀 Bought cute outfit (-120🪙)");
+  }
+
+  function buyDecor(){
+    if(s.coins<90) return pushLog("⚠️ Not enough coins for decor.");
+    s.coins-=90; s.cozy+=2;
+    pushLog("🏠 Bought decor (-90🪙, Cozy +2)");
+  }
+
+  $("claim").onclick=claim;
+  $("fight").onclick=fight;
+  $("upAtk").onclick=upAtk;
+  $("upDef").onclick=upDef;
+  $("buyKey").onclick=buyKey;
+  $("buyOutfit").onclick=buyOutfit;
+  $("buyDecor").onclick=buyDecor;
+
+  $("rename").onclick=()=>{
+    const v=($("nm").value||"").trim(); if(!v) return;
+    s.name=v.slice(0,20); $("nm").value="";
+    pushLog(`✏️ Renamed → ${s.name}`);
+  };
+  $("setAv").onclick=()=>{ s.avatar=$("av").value; pushLog(`✨ Avatar set → ${s.avatar}`); };
+  $("reset").onclick=()=>{
+    if(!confirm("Reset all progress?")) return;
+    s=defState(); save(); render();
+  };
+
+  render();
+</script>
+</body>
+</html>
